@@ -1,17 +1,19 @@
-import gradio as gr
+from flask import Flask, request, render_template
 from transformers import pipeline
 
-# Load pipeline from Hugging Face Hub
+app = Flask(__name__)
+
+# Load Hugging Face model from Hub
 classifier = pipeline("sentiment-analysis", model="Poojan11/College_Project")
 
-def predict(text):
-    result = classifier(text)[0]
-    return f"{result['label']} (confidence: {result['score']:.2f})"
+@app.route("/", methods=["GET", "POST"])
+def home():
+    prediction = None
+    if request.method == "POST":
+        text = request.form["review"]
+        result = classifier(text)[0]
+        prediction = f"{result['label']} (confidence: {result['score']:.2f})"
+    return render_template("index.html", prediction=prediction)
 
-iface = gr.Interface(fn=predict,
-                     inputs=gr.Textbox(lines=4, placeholder="Enter a movie review..."),
-                     outputs="text",
-                     title="IMDB Sentiment Analysis",
-                     description="Enter a movie review and get sentiment prediction (positive/negative).")
-
-iface.launch(share=True)
+if __name__ == "__main__":
+    app.run(debug=True)
